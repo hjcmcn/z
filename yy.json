@@ -187,15 +187,55 @@
 
     },
 
-   
+    {
 
- 
+      "key": "飞快TV[推]",
+
+      "name": "飞快4K聚合",
+
+      "type": 3,
+
+      "api": "https://bitbucket.org/guot55/bh668/raw/main/%E9%A3%9E%E5%BF%ABTV.py",
+
+      "searchable": 1,
+
+      "changeable": 1,
+
+      "quickSearch": 1,
+
+      "filterable": 1
+
+    },
+
+    {
+
+      "key": "花柳",
+
+      "name": "花柳｜APP",
+
+      "type": 3,
+
+      "api": "csp_AppFox",
+
+      "searchable": 1,
+
+      "changeable": 1,
+
+      "ext": {
+
+        "host": "http://nico.oiio.fun",
+
+        "ver": 2
+
+      }
+
+    },
 
     {
 
       "key": "EMBY_JS",
 
-      "name": "锦盒MAX🌀4K臻享",
+      "name": "锦盒MAX4K臻享",
 
       "type": 3,
 

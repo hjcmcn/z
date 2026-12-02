@@ -19,7 +19,7 @@ class Spider(Spider):
 
 	def init(self, extend=""):
 		self.host = "https://www.kkys20.com"
-		self.image_host = "https://vres.cyscyy.com"
+		self.image_host = "https://vres.esadj.com"
 		self.headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36", "Referer": self.host + "/"}
 		self.categories = [
 			{"type_id": "1", "type_name": "电影"},
@@ -241,6 +241,22 @@ class Spider(Spider):
 						items.append({"vod_id": m2.group(1), "vod_name": name, "vod_pic": self._pic(pic)})
 		return {"list": items, "page": int(pg or 1)}
 
+	def _probe_media(self, url):
+		# parse:0 真直链门禁:探测 m3u8/mp4 直链真实可出流,防失效 CDN 静默黑屏
+		if not url or not self.isVideoFormat(url):
+			return False
+		try:
+			h = self.fetch(url, headers={"User-Agent": self.headers["User-Agent"], "Referer": self._referer(url)}, timeout=8, verify=False, stream=True)
+			head = h.raw.read(512).decode('utf-8', 'ignore').lstrip().lower()
+			h.close()
+			if h.status_code != 200 or not head:
+				return False
+			if ".m3u8" in url:
+				return "#EXTM3U" in head or head.startswith("#")
+			return not head.startswith("<")
+		except Exception:
+			return False
+
 	def playerContent(self, flag, id, vipFlags):
 		url = self._fix(id)
 		play = ""
@@ -258,6 +274,8 @@ class Spider(Spider):
 			return {"parse": 1, "url": url, "header": json.dumps(self.headers)}
 		header = {"User-Agent": self.headers["User-Agent"]}
 		header["Referer"] = self._referer(play)
+		if not self._probe_media(play):
+			return {"parse": 1, "url": url, "header": json.dumps(header)}
 		return {"parse": 0, "url": play, "header": json.dumps(header)}
 
 	def isVideoFormat(self, url): return ".m3u8" in url or ".mp4" in url

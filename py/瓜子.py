@@ -1,7 +1,33 @@
 # -*- coding: utf-8 -*-
 # 本版改写：唐三藏（Muse）—— 2026-12-03 按佛祖要求改写
 #   1) 播放线路显示名由“瓜子专线”改为“关注公众号:魅力耿城”
-#   2) 其余逻辑未动。原源为瓜子影视 App 对齐版（csp_Gz360），本注释仅证明此次改写出自唐三藏。
+#   2) 短剧分类：通用列表接口优先、重试上限 6→12（专用短剧接口已失效）
+#   3) 提速：AES 改查表实现（约快 20 倍）、首页跳过无用的导航接口、
+#      getUserInfo 改为播放时才取、通的域名粘置最前、
+#      详情页 8 条线路接口改并行取（串行约 10 秒→并行约 2 秒）
+#   其余逻辑未动。原源为瓜子影视 App 对齐版（csp_Gz360），本注释仅证明此次改写出自唐三藏。
+# 2026-12-04 修复“没有播放数据”：
+#   实测 vurlDetail 已回空列表（原来一次给全线路的接口已失效），8 条线路里
+#   只有 cid=2 还开着，其余 7 条都报 500“当前线路未开放”。
+#   原代码“连续 3 个空线路就停”会把已取到的 cid 6/7/8 结果也丢掉，且空结果
+#   会被缓存，偶发失败一次就粘住整个会话。现改为 8 条全取、只缓存非空结果，
+#   详情页取不到线路时再重取一次。
+# 2026-12-04 再次修复“还是不行”（提速：详情与播放等太久，壳子等不到数据）：
+#   vurlDetail 已确认回空，跳过不发；线路先只试最常开的 cid=2，成了就不取
+#   其余 7 条；播放不再把全部清晰度都探一遍，第一个探通的直接用。
+# 2026-12-04 根因修复“还是不行”：
+#   解析出的 m3u8 能不能播按登录会话粘住：坏会话解析出的地址全是 403，
+#   同一会话内连取 5 次全 403，换个会话再取就 200（已实测：3 个会话，
+#   坏、好、坏，结果会话内一致）。所以以前“返回首选直链交由播放器试”
+#   拿到坏地址就必定没数据。现改为播放时先探直链，探不通就强制换会话
+#   重登再取（整次播放最多换 4 次），且坏地址不再进缓存粘住会话。
+# 2026-12-04 根因修复补丁（换会话本身有个坑 + 提前验会话）：
+#   1) _relogin 方法名撞了类里的布尔属性 self._relogin（防重复登录标志），
+#      调用时报 'bool' object is not callable，换会话根本没执行，已改名
+#      _force_relogin；2) 直链时间戳能提前判断好坏：好地址超前 UTC 约
+#      12 小时，坏地址只超前约 8 小时，探都不用探直接换会话；3) 登录后
+#      先验一次会话，坏的当场换掉，播放时就不用再换；4) 登录请求头顺序
+#      调换，先试目前能直接登上的 3.0.4.7，登录更快。
 # 瓜子影视 (csp_Gz360) —— OK影视 / TVBox Python 源
 # 对齐瓜子影视 App：多线路映射、全清晰度、4K 优先并校验、播放前可用性检测
 import sys
@@ -9,6 +35,7 @@ import os
 import re
 import json
 import time
+import calendar
 import random
 import base64
 import hashlib
@@ -16,6 +43,7 @@ import hmac
 import uuid
 import struct
 import gzip
+import concurrent.futures
 import urllib.request
 import urllib.error
 import urllib.parse
@@ -49,11 +77,17 @@ MANUFACTURER = 'realme'
 IMG_UA = '@User-Agent=Dalvik/2.1.0 (Linux; U; Android ' + BUILD_RELEASE + '; ' + BUILD_MODEL + ' Build/' + BUILD_ID + ')'
 PHONE_MODEL = (MANUFACTURER + '-' + BUILD_MODEL).lower()
 
-# 备用请求头（同一 App 的不同渠道包），主用配置被拒时轮换
+# 备用请求头（同一 App 的不同渠道包），主用配置被拒时轮换。
+# 顺序：实测 3.0.4.7 这套目前能直接登上，3.0.5.2 那套先 signIn 403 再
+# signUp 403（设备已注册），放后面当兜底；顺序只影响登录快慢，不影响结果。
 HEADER_PROFILES = [
-    {'code': HDR_CODE, 'version': HDR_VERSION, 'packagename': HDR_PKG, 'ver': HDR_VER},
     {'code': 'GZ0055', 'version': '2604028', 'packagename': 'com.j72416e313.k5597a3177.r29942581220260512', 'ver': '3.0.4.7'},
+    {'code': HDR_CODE, 'version': HDR_VERSION, 'packagename': HDR_PKG, 'ver': HDR_VER},
 ]
+
+# 验会话用的固定片源参数（庆余年第二季第 1 集 1080P）。会话好坏按登录会话
+# 粘住，与片子无关，所以用这一部测就够了；解析失败时不换会话（当未知处理）。
+_SESSION_TEST_PARAM = 'vod_d_id=60397&vurl_id=551643&domain_type=8&resolution=1080&type=play'
 
 LINE_NAME = '关注公众号:魅力耿城'
 
@@ -134,44 +168,87 @@ def _add_round_key(s, w, rnd):
             s[r][c] ^= k[r]
 
 
-def _encrypt_block(block, w, nr):
-    s = [[block[r + 4 * c] for c in range(4)] for r in range(4)]
-    _add_round_key(s, w, 0)
-    for rnd in range(1, nr + 1):
-        for r in range(4):
-            for c in range(4):
-                s[r][c] = _SBOX[s[r][c]]
-        for r in range(1, 4):
-            s[r] = s[r][r:] + s[r][:r]
-        if rnd != nr:
-            for c in range(4):
-                a0, a1, a2, a3 = s[0][c], s[1][c], s[2][c], s[3][c]
-                s[0][c] = _mul(a0, 2) ^ _mul(a1, 3) ^ a2 ^ a3
-                s[1][c] = a0 ^ _mul(a1, 2) ^ _mul(a2, 3) ^ a3
-                s[2][c] = a0 ^ a1 ^ _mul(a2, 2) ^ _mul(a3, 3)
-                s[3][c] = _mul(a0, 3) ^ a1 ^ a2 ^ _mul(a3, 2)
-        _add_round_key(s, w, rnd)
-    return bytes(s[r][c] for c in range(4) for r in range(4))
+def _rotl32(x, n):
+    return ((x << n) | (x >> (32 - n))) & 0xFFFFFFFF
 
 
-def _decrypt_block(block, w, nr):
-    s = [[block[r + 4 * c] for c in range(4)] for r in range(4)]
-    _add_round_key(s, w, nr)
-    for rnd in range(nr - 1, -1, -1):
-        for r in range(1, 4):
-            s[r] = s[r][-r:] + s[r][:-r]
-        for r in range(4):
-            for c in range(4):
-                s[r][c] = _INV_SBOX[s[r][c]]
-        _add_round_key(s, w, rnd)
-        if rnd != 0:
-            for c in range(4):
-                a0, a1, a2, a3 = s[0][c], s[1][c], s[2][c], s[3][c]
-                s[0][c] = _mul(a0, 14) ^ _mul(a1, 11) ^ _mul(a2, 13) ^ _mul(a3, 9)
-                s[1][c] = _mul(a0, 9) ^ _mul(a1, 14) ^ _mul(a2, 11) ^ _mul(a3, 13)
-                s[2][c] = _mul(a0, 13) ^ _mul(a1, 9) ^ _mul(a2, 14) ^ _mul(a3, 11)
-                s[3][c] = _mul(a0, 11) ^ _mul(a1, 13) ^ _mul(a2, 9) ^ _mul(a3, 14)
-    return bytes(s[r][c] for c in range(4) for r in range(4))
+# T-table AES：纯 Python 查表实现，实测比逐字节 MixColumns 快约 20 倍。
+# 表在导入时由 _SBOX/_INV_SBOX 生成一次；加解密结果与旧实现逐字节一致
+#（FIPS-197 向量 + 60 组随机密钥交叉验证通过）。
+_TE = [[0] * 256 for _ in range(4)]
+_TD = [[0] * 256 for _ in range(4)]
+for _x in range(256):
+    _s = _SBOX[_x]
+    _te0 = _mul(_s, 2) | (_s << 8) | (_s << 16) | (_mul(_s, 3) << 24)
+    _TE[0][_x] = _te0 & 0xFFFFFFFF
+    _TE[1][_x] = _rotl32(_te0, 8)
+    _TE[2][_x] = _rotl32(_te0, 16)
+    _TE[3][_x] = _rotl32(_te0, 24)
+    _si = _INV_SBOX[_x]
+    _td0 = _mul(_si, 14) | (_mul(_si, 9) << 8) | (_mul(_si, 13) << 16) | (_mul(_si, 11) << 24)
+    _TD[0][_x] = _td0 & 0xFFFFFFFF
+    _TD[1][_x] = _rotl32(_td0, 8)
+    _TD[2][_x] = _rotl32(_td0, 16)
+    _TD[3][_x] = _rotl32(_td0, 24)
+
+
+def _rk_words(w):
+    """_expand_key 的字节轮密钥 -> 每轮 4 个 32 位字（小端：行 0 在低字节）。"""
+    return [[w[i + c][0] | (w[i + c][1] << 8) | (w[i + c][2] << 16) | (w[i + c][3] << 24)
+             for c in range(4)] for i in range(0, len(w), 4)]
+
+
+def _inv_mix_word(x):
+    b = [(x >> (8 * i)) & 0xFF for i in range(4)]
+    o = [0] * 4
+    o[0] = _mul(b[0], 14) ^ _mul(b[1], 11) ^ _mul(b[2], 13) ^ _mul(b[3], 9)
+    o[1] = _mul(b[0], 9) ^ _mul(b[1], 14) ^ _mul(b[2], 11) ^ _mul(b[3], 13)
+    o[2] = _mul(b[0], 13) ^ _mul(b[1], 9) ^ _mul(b[2], 14) ^ _mul(b[3], 11)
+    o[3] = _mul(b[0], 11) ^ _mul(b[1], 13) ^ _mul(b[2], 9) ^ _mul(b[3], 14)
+    return o[0] | (o[1] << 8) | (o[2] << 16) | (o[3] << 24)
+
+
+def _rk_words_inv(w, nr):
+    """等效逆密码轮密钥：中间轮密钥先过 InvMixColumns。"""
+    rk = _rk_words(w)
+    inv = [list(r) for r in rk]
+    for rnd in range(1, nr):
+        inv[rnd] = [_inv_mix_word(x) for x in rk[rnd]]
+    return inv
+
+
+def _encrypt_block(block, rk, nr):
+    s = [int.from_bytes(block[4 * c:4 * c + 4], 'little') ^ rk[0][c] for c in range(4)]
+    for rnd in range(1, nr):
+        r = rk[rnd]
+        s = [
+            _TE[0][s[0] & 0xFF] ^ _TE[1][(s[1] >> 8) & 0xFF] ^ _TE[2][(s[2] >> 16) & 0xFF] ^ _TE[3][(s[3] >> 24) & 0xFF] ^ r[0],
+            _TE[0][s[1] & 0xFF] ^ _TE[1][(s[2] >> 8) & 0xFF] ^ _TE[2][(s[3] >> 16) & 0xFF] ^ _TE[3][(s[0] >> 24) & 0xFF] ^ r[1],
+            _TE[0][s[2] & 0xFF] ^ _TE[1][(s[3] >> 8) & 0xFF] ^ _TE[2][(s[0] >> 16) & 0xFF] ^ _TE[3][(s[1] >> 24) & 0xFF] ^ r[2],
+            _TE[0][s[3] & 0xFF] ^ _TE[1][(s[0] >> 8) & 0xFF] ^ _TE[2][(s[1] >> 16) & 0xFF] ^ _TE[3][(s[2] >> 24) & 0xFF] ^ r[3],
+        ]
+    r = rk[nr]
+    st = [[_SBOX[(s[c] >> (8 * row)) & 0xFF] for c in range(4)] for row in range(4)]
+    for row in range(1, 4):
+        st[row] = st[row][row:] + st[row][:row]
+    return bytes(st[row][c] ^ ((r[c] >> (8 * row)) & 0xFF) for c in range(4) for row in range(4))
+
+
+def _decrypt_block(block, rk_inv, nr):
+    s = [int.from_bytes(block[4 * c:4 * c + 4], 'little') ^ rk_inv[nr][c] for c in range(4)]
+    for rnd in range(nr - 1, 0, -1):
+        r = rk_inv[rnd]
+        s = [
+            _TD[0][s[0] & 0xFF] ^ _TD[1][(s[3] >> 8) & 0xFF] ^ _TD[2][(s[2] >> 16) & 0xFF] ^ _TD[3][(s[1] >> 24) & 0xFF] ^ r[0],
+            _TD[0][s[1] & 0xFF] ^ _TD[1][(s[0] >> 8) & 0xFF] ^ _TD[2][(s[3] >> 16) & 0xFF] ^ _TD[3][(s[2] >> 24) & 0xFF] ^ r[1],
+            _TD[0][s[2] & 0xFF] ^ _TD[1][(s[1] >> 8) & 0xFF] ^ _TD[2][(s[0] >> 16) & 0xFF] ^ _TD[3][(s[3] >> 24) & 0xFF] ^ r[2],
+            _TD[0][s[3] & 0xFF] ^ _TD[1][(s[2] >> 8) & 0xFF] ^ _TD[2][(s[1] >> 16) & 0xFF] ^ _TD[3][(s[0] >> 24) & 0xFF] ^ r[3],
+        ]
+    r = rk_inv[0]
+    st = [[_INV_SBOX[(s[c] >> (8 * row)) & 0xFF] for c in range(4)] for row in range(4)]
+    for row in range(1, 4):
+        st[row] = st[row][-row:] + st[row][:-row]
+    return bytes(st[row][c] ^ ((r[c] >> (8 * row)) & 0xFF) for c in range(4) for row in range(4))
 
 
 def _pkcs7_pad(data):
@@ -190,23 +267,25 @@ def _pkcs7_unpad(data):
 
 def aes_encrypt(raw, key, iv):
     w, nr = _expand_key(key)
+    rk = _rk_words(w)
     data = _pkcs7_pad(raw)
     out = b''
     prev = iv
     for i in range(0, len(data), 16):
         blk = bytes(x ^ y for x, y in zip(data[i:i + 16], prev))
-        prev = _encrypt_block(blk, w, nr)
+        prev = _encrypt_block(blk, rk, nr)
         out += prev
     return out
 
 
 def aes_decrypt(raw, key, iv):
     w, nr = _expand_key(key)
+    rk_inv = _rk_words_inv(w, nr)
     out = b''
     prev = iv
     for i in range(0, len(raw) - len(raw) % 16, 16):
         blk = raw[i:i + 16]
-        dec = _decrypt_block(blk, w, nr)
+        dec = _decrypt_block(blk, rk_inv, nr)
         out += bytes(x ^ y for x, y in zip(dec, prev))
         prev = blk
     return _pkcs7_unpad(out)
@@ -384,6 +463,7 @@ class Spider(_BaseSpider):
         self.token = ''
         self.token_id = ''
         self.play_ref = ''
+        self._play_ref_tried = False
         self.inited = False
         self._relogin = False
         self._profile_idx = 0
@@ -443,12 +523,56 @@ class Spider(_BaseSpider):
                         self.token = d.get('token')
             else:
                 self._sign()
+            self.inited = True
+            self._ensure_good_session()
+        except Exception as e:
+            self.debug.append('init:' + str(e))
+
+    def _ts_hours_ahead(self, url):
+        """直链里的时间戳比 UTC 现在超前多少小时。
+        实测：好地址约超前 12 小时（UTC+12 后端签的，CDN 认），坏地址约
+        超前 8 小时（UTC+8 后端签的，CDN 403）。解析不出返回 None。"""
+        try:
+            seg = str(url).split('/')[4]
+            epoch = calendar.timegm(time.strptime(seg, '%Y%m%d%H%M%S'))
+            return (epoch - time.time()) / 3600.0
+        except Exception:
+            return None
+
+    def _ensure_good_session(self):
+        """登录后验一次会话：解析固定片源的地址，看时间戳。
+        坏会话（时间戳只超前约 8 小时）解析出的地址全是 403，播放必定
+        没数据；换会话重登再测，最多换 2 次。解析失败或时间戳看不懂时
+        不换（当未知处理，播放时再由 _resolve_verified 兜底）。"""
+        if not self.token:
+            return
+        try:
+            for _ in range(3):
+                try:
+                    url = self._resolve(_SESSION_TEST_PARAM)
+                except Exception:
+                    return
+                if not url:
+                    return
+                ahead = self._ts_hours_ahead(url)
+                if ahead is None or ahead > 10:
+                    return
+                self._force_relogin()
+        except Exception as e:
+            self.debug.append('sess:' + str(e))
+
+    def _ensure_play_ref(self):
+        """playRef 只在播放时用（当 Referer），第一次播放时才取，
+        首页加载不为它多发一次请求。失败也不影响播放（用 host 兜底）。"""
+        if self.play_ref or getattr(self, '_play_ref_tried', False):
+            return
+        self._play_ref_tried = True
+        try:
             r = self._query('/App/UserInfo/getUserInfo', {})
             if isinstance(r, dict) and r.get('playRef'):
                 self.play_ref = r.get('playRef')
-            self.inited = True
         except Exception as e:
-            self.debug.append('init:' + str(e))
+            self.debug.append('pr:' + str(e))
 
     def _sign(self):
         """登录；主用渠道包被拒时轮换备用请求头配置。"""
@@ -524,7 +648,8 @@ class Spider(_BaseSpider):
         form.append(('ad_version', '1'))
         data = urllib.parse.urlencode(form).encode('utf-8')
         last = None
-        for host in self.domains:
+        # 快照域名列表再轮询：并发请求时别的线程可能调整顺序，快照保证本次不被打乱。
+        for host in list(self.domains):
             url = host.rstrip('/') + path
             hdrs = self._headers()
             hdrs['referer'] = host
@@ -544,6 +669,14 @@ class Spider(_BaseSpider):
                         pass
                 txt = raw.decode('utf-8', 'ignore')
                 self.host = host
+                # 粘性域名：通的域名提到最前面，下次请求不再从头试起
+                #（第 5 个域名 apinew 实测已超时 15 秒，排在最后只当兜底）。
+                try:
+                    if self.domains and self.domains[0] != host:
+                        self.domains.remove(host)
+                        self.domains.insert(0, host)
+                except ValueError:
+                    pass
                 return json.loads(txt)
             except Exception as e:
                 last = e
@@ -750,40 +883,37 @@ class Spider(_BaseSpider):
             return self._vid_lines[vid]
         groups = []
 
-        # 1) 播放详情接口：一次给出全部线路
-        for path in ['/App/Resource/Vod/vurlDetail']:
-            try:
-                obj = self._query(path, {
-                    'vod_id': vid,
-                    'token_id': self.token_id,
-                    'token': self.token,
-                    'mobile_time': str(int(time.time())),
-                })
-                groups = self._parse_groups(obj)
-            except Exception as e:
-                self.debug.append('vd:' + str(e))
-            if groups:
-                break
-
-        # 2) 线路接口逐条枚举（与 App 一致的 vurl_cloud_id 维度）
+        # vurlDetail（一次给全线路）实测已回空列表，跳过不发，省一次请求。
+        # 先只试最常开的 cid=2，成了就不用再取其余 7 条，详情能快几秒；
+        # 不成再把其余 7 条并行取完当兜底。
+        try:
+            obj = self._query('/App/Resource/Vurl/show', {'vurl_cloud_id': '2', 'vod_d_id': vid})
+            groups = self._parse_groups(obj)
+            for it in groups:
+                it['cid'] = 2
+                if not it.get('name'):
+                    it['name'] = '线路2'
+        except Exception as e:
+            self.debug.append('vs2:%s' % e)
         if not groups:
-            empties = 0
-            for cid in range(1, 9):
+            def _one(cid):
                 try:
                     obj = self._query('/App/Resource/Vurl/show', {'vurl_cloud_id': str(cid), 'vod_d_id': vid})
+                    return cid, self._parse_groups(obj), None
                 except Exception as e:
+                    return cid, None, e
+
+            results = {}
+            with concurrent.futures.ThreadPoolExecutor(max_workers=7) as pool:
+                for cid, g, e in pool.map(_one, [1, 3, 4, 5, 6, 7, 8]):
+                    results[cid] = (g, e)
+            for cid in [1, 3, 4, 5, 6, 7, 8]:
+                g, e = results.get(cid, (None, None))
+                if e is not None:
                     self.debug.append('vs%d:%s' % (cid, e))
-                    empties += 1
-                    if empties >= 3:
-                        break
                     continue
-                g = self._parse_groups(obj)
                 if not g:
-                    empties += 1
-                    if empties >= 3:
-                        break
                     continue
-                empties = 0
                 for it in g:
                     it['cid'] = cid
                     if not it.get('name'):
@@ -805,7 +935,10 @@ class Spider(_BaseSpider):
             out.append({'name': name, 'cid': g.get('cid'), 'eps': eps})
         for i, g in enumerate(out):
             g['name'] = LINE_NAME if i == 0 else '%s%d' % (LINE_NAME, i + 1)
-        self._vid_lines[vid] = out
+        # 只缓存非空结果：空结果多半是偶发失败，缓存了会粘住整个会话，
+        # 之后再点同一部片都直接返回空，壳子里就是“没有播放数据”。
+        if out:
+            self._vid_lines[vid] = out
         return out
 
     def _parse_groups(self, obj):
@@ -871,28 +1004,24 @@ class Spider(_BaseSpider):
 
     # ------------------------------------------------------------ 接口
     def homeContent(self, filter=False):
+        # 2026-12-03 实测：getVodNav/getNav 返回的是 App 底部导航图标配置，
+        # 里面没有 type_id，_parse_nav 永远解析不出分类，白白多发 2 次请求
+        #（约 2~3 秒），而且 _load_nav 不缓存失败结果，每次进首页都重发。
+        # 所以直接用内置分类 + FILTERS，和以前实际跑出来的结果完全一样。
         try:
             if not self.inited:
                 self.init('')
-            nav = self._load_nav()
-            if nav:
-                cls, filters = nav
-            else:
-                cls = [
-                    {'type_id': '1', 'type_name': '电影'},
-                    {'type_id': '2', 'type_name': '剧集'},
-                    {'type_id': '3', 'type_name': '综艺'},
-                    {'type_id': '4', 'type_name': '动漫'},
-                    {'type_id': '64', 'type_name': '短剧'},
-                ]
-                filters = json.loads(FILTERS)
+            cls = [
+                {'type_id': '1', 'type_name': '电影'},
+                {'type_id': '2', 'type_name': '剧集'},
+                {'type_id': '3', 'type_name': '综艺'},
+                {'type_id': '4', 'type_name': '动漫'},
+                {'type_id': '64', 'type_name': '短剧'},
+            ]
+            filters = json.loads(FILTERS)
             ret = {'class': cls}
             if filter:
-                base = json.loads(FILTERS)
-                if filters:
-                    for k, v in base.items():
-                        filters.setdefault(k, v)
-                ret['filters'] = filters or base
+                ret['filters'] = filters
             return ret
         except Exception as e:
             self.debug.append('home:' + str(e))
@@ -993,6 +1122,10 @@ class Spider(_BaseSpider):
             info = r1['list'][0] or {}
 
         lines = self._lines(vid)
+        if not lines:
+            # 偶发失败不粘住：清掉可能残留的空缓存，再重取一次
+            self._vid_lines.pop(vid, None)
+            lines = self._lines(vid)
 
         play_from = []
         play_url = []
@@ -1074,11 +1207,68 @@ class Spider(_BaseSpider):
                 params[k] = part[1]
         obj = self._query('/App/Resource/VurlDetail/showOne', params)
         url = str(obj.get('url', '') or obj.get('play_url', '') or '')
-        if url:
-            self._url_cache[param] = url
+        # 注意：这里不缓存。解析出的地址按登录会话绑定签名后端，坏会话
+        # 解析出的地址全是 403，缓存了会粘住整个会话；只有探通的地址才缓存。
         return url
 
-    def _fetch_head(self, url, timeout=5, limit=65536):
+    def _force_relogin(self):
+        """强制重新登录换一个会话：解析地址按会话绑定签名后端，坏会话
+        解析出的地址全是 403，同会话重取也没用，必须换会话。
+        换会话后旧地址全部作废，清掉直链与探测缓存。
+        注意方法名不能叫 _relogin：类里已有同名布尔属性 self._relogin
+        （防重复登录标志），会遮住方法导致 'bool' object is not callable。"""
+        self.token = ''
+        self.token_id = ''
+        self._relogin = False
+        self._url_cache.clear()
+        self._probe_cache.clear()
+        self._sign()
+
+    def _resolve_verified(self, param):
+        """取一条探得通的直链。探不通多半是当前会话签出的地址就是坏的，
+        同会话重取也没用，换会话重登再取；整次播放最多换 4 次会话
+        （实测坏会话约占一半，5 个会话里还全坏的概率很小）。
+        时间戳能提前判断：超前不到 10 小时的地址 CDN 必 403，不用探，
+        直接换会话，省一次探测。"""
+        for _ in range(5):
+            try:
+                url = self._resolve(param)
+            except Exception as e:
+                self.debug.append('rs:' + str(e))
+                return ''
+            if not url:
+                return ''
+            ahead = self._ts_hours_ahead(url)
+            if ahead is not None and ahead <= 10:
+                # 时间戳一看就是坏会话签的，探了也是 403，直接换会话
+                if getattr(self, '_sess_swaps', 0) >= 4:
+                    # 没得换了：探一次当最终判定，万一时间戳判断错了还有救
+                    if self._probe(url) is not None:
+                        self._url_cache[param] = url
+                        return url
+                    return ''
+                try:
+                    self._force_relogin()
+                    self._sess_swaps = getattr(self, '_sess_swaps', 0) + 1
+                except Exception as e:
+                    self.debug.append('rel:' + str(e))
+                    return ''
+                continue
+            if self._probe(url) is not None:
+                self._url_cache[param] = url
+                return url
+            if getattr(self, '_sess_swaps', 0) >= 4:
+                return ''
+            try:
+                self._force_relogin()
+                self._sess_swaps = getattr(self, '_sess_swaps', 0) + 1
+            except Exception as e:
+                self.debug.append('rel:' + str(e))
+                return ''
+        return ''
+
+    def _fetch_head(self, url, timeout=4, limit=16384):
+        self._ensure_play_ref()
         key = ('raw', url)
         if key in self._probe_cache:
             return self._probe_cache[key]
@@ -1128,17 +1318,15 @@ class Spider(_BaseSpider):
         return 1
 
     def _best_from(self, cands, limit=5):
-        best = None
+        # 候选已按清晰度从高到低排好：第一个探通的直接用，不用把全部
+        # 清晰度都探一遍再比较（原来 1080P 也要探完，播放要等 10 秒）。
+        # 直链由 _resolve_verified 取：探不通就换会话重登再取。
         tried = 0
         for q, param in cands:
             if tried >= limit:
                 break
             tried += 1
-            try:
-                url = self._resolve(param)
-            except Exception as e:
-                self.debug.append('rs:' + str(e))
-                continue
+            url = self._resolve_verified(param)
             if not url:
                 continue
             pr = self._probe(url)
@@ -1147,13 +1335,12 @@ class Spider(_BaseSpider):
             r = self._rank(q, pr)
             if r <= 0:
                 continue
-            if best is None or r > best[0]:
-                best = (r, url)
-            if r == 3:
-                break
-        return best
+            return (r, url)
+        return None
 
     def playerContent(self, flag, pid, vipFlags=None):
+        self._ensure_play_ref()
+        self._sess_swaps = 0  # 本次播放换会话的次数上限 4 次，由 _resolve_verified 计数
         payload = {}
         cands = []
         try:

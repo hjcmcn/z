@@ -1327,50 +1327,7 @@
 "filterable":1,
 "playerType":2
 },
-        {
-            "key": "py_黄豆",
-            "name": "📱黄豆网ᵖʸ｜短剧",
-            "type": 3,
-            "api": "./xbpq/黄豆短剧.py",
-            "searchable": 1,
-            "changeable": 1,
-            "quickSearch": 1,
-            "filterable": 1,
-            "playerType": 2
-        },
-        {
-            "key": "py_黄果",
-            "name": "📱黄果网ᵖʸ｜短剧",
-            "type": 3,
-            "api": "./py/黄果短剧.py",
-            "searchable": 1,
-            "changeable": 1,
-            "quickSearch": 1,
-            "filterable": 1,
-            "playerType": 2
-        },
-        {
-            "key": "py_印度",
-            "name": "📱国际网ᵖʸ｜短剧",
-            "type": 3,
-            "api": "./py/印度短剧.py",
-            "searchable": 1,
-            "changeable": 1,
-            "quickSearch": 1,
-            "filterable": 1,
-            "playerType": 2
-        },
-        {
-            "key": "擦边",
-            "name": "📱擦边网ʲˢᵒⁿ｜短剧",
-            "type": 3,
-            "api": "csp_XBPQ",
-            "jar": "https://gitee.com/xianluyuan/jar/raw/master/xyqxbpq.jar",
-            "searchable": 1,
-            "quickSearch": 1,
-            "filterable": 1,
-            "ext": "./xbpq/擦边.json"
-        },
+
                 {
             "key": "py_菠菜园",
             "name": "📱菠菜园ᵖʸ｜聚合",
@@ -1395,39 +1352,6 @@
             "playerType": 2
         },
 
-       {
-            "key": "one_影坛",
-            "name": "📱onr影ᵖʸ｜APP",
-            "type": 3,
-            "api": "./py/one.py",
-            "searchable": 1,
-            "changeable": 1,
-            "quickSearch": 1,
-            "filterable": 1,
-            "playerType": 2
-        },
-        {
-            "key": "py_油条视频",
-            "name": "📱油条视频ᵖʸ｜APP",
-            "type": 3,
-            "api": "./py/油条视频.py",
-            "searchable": 1,
-            "changeable": 1,
-            "quickSearch": 1,
-            "filterable": 1,
-            "playerType": 2
-        },
-        {
-            "key": "py_黄果库",
-            "name": "📱影黄果ᵖʸ｜APP",
-            "type": 3,
-            "api": "./py/黄果.py",
-            "searchable": 1,
-            "changeable": 1,
-            "quickSearch": 1,
-            "filterable": 1,
-            "playerType": 2
-        },
         {
             "key": "py_红果修复",
             "name": "📱51红果修复ᵖʸ｜APP",
@@ -1444,17 +1368,6 @@
             "name": "📱蛋赞影院ᵖʸ｜APP",
             "type": 3,
             "api": "./py/蛋蛋赞影院.py",
-            "searchable": 1,
-            "changeable": 1,
-            "quickSearch": 1,
-            "filterable": 1,
-            "playerType": 2
-        },
-        {
-            "key": "py_吃瓜718",
-            "name": "📱吃瓜718ᵖʸ｜APP",
-            "type": 3,
-            "api": "./py/吃瓜718.py",
             "searchable": 1,
             "changeable": 1,
             "quickSearch": 1,
@@ -1483,12 +1396,6 @@
             "name": "📱哔哩ᵖʸ｜直播",
             "type": 3,
             "api": "./py/哔哩直播.py"
-        },
-        {
-            "key": "py_抖音",
-            "name": "📱抖音ᵖʸ｜直播",
-            "type": 3,
-            "api": "./py/抖音.py"
         },
         {
             "key": "cat体育聚合",
@@ -1731,10 +1638,21 @@
         },
         
 
+        {
+            "key": "py_吃瓜718",
+            "name": "📱吃瓜718ᵖʸ｜夜晚",
+            "type": 3,
+            "api": "./py/吃瓜718.py",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
+        },
 
         {
             "key": "py_听瓜",
-            "name": "📱51瓜吃ᵖʸ｜APP",
+            "name": "📱51瓜吃ᵖʸ｜夜晚",
             "type": 3,
             "api": "./py/51吃瓜.py",
             "searchable": 1,
@@ -1742,6 +1660,52 @@
             "quickSearch": 1,
             "filterable": 1,
             "playerType": 2
+        },
+
+
+        {
+            "key": "py_黄豆",
+            "name": "📱黄豆网ᵖʸ｜短剧",
+            "type": 3,
+            "api": "./xbpq/黄豆短剧.py",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
+        },
+        {
+            "key": "py_黄果",
+            "name": "📱黄果网ᵖʸ｜夜晚",
+            "type": 3,
+            "api": "./py/黄果短剧.py",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
+        },
+        {
+            "key": "py_印度",
+            "name": "📱国际网ᵖʸ｜夜晚",
+            "type": 3,
+            "api": "./py/印度短剧.py",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
+        },
+        {
+            "key": "擦边",
+            "name": "📱擦边网ʲˢᵒⁿ｜夜晚",
+            "type": 3,
+            "api": "csp_XBPQ",
+            "jar": "https://gitee.com/xianluyuan/jar/raw/master/xyqxbpq.jar",
+            "searchable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "ext": "./xbpq/擦边.json"
         },
         {
             "key": "py_黄豆擦边",
@@ -1792,6 +1756,40 @@
             "name": "📱汤头条ᵖʸ｜夜晚",
             "type": 3,
             "api": "./py/汤头条.py",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
+        },
+        
+       {
+            "key": "one_影坛",
+            "name": "📱onr影ᵖʸ｜夜晚",
+            "type": 3,
+            "api": "./py/one.py",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
+        },
+        {
+            "key": "py_油条视频",
+            "name": "📱油条视频ᵖʸ｜夜晚",
+            "type": 3,
+            "api": "./py/油条视频.py",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
+        },
+        {
+            "key": "py_黄果库",
+            "name": "📱影黄果ᵖʸ｜夜晚",
+            "type": 3,
+            "api": "./py/黄果.py",
             "searchable": 1,
             "changeable": 1,
             "quickSearch": 1,
@@ -2041,148 +2039,6 @@
             "ext": "./xbpq/JAVDAY.json"
         },
         {
-            "key": "Cat_闪电[盘]",
-            "name": "🔵 闪电ᶜᵃᵗ丨云盘",
-            "type": 3,
-            "api": "./open/wanpan.js",
-            "searchable": 1,
-            "quickSearch": 0,
-            "filterable": 1,
-            "ext": "./config/env.json$闪电",
-            "类型": "影视"
-        },
-        {
-            "key": "Cat_至臻[盘]",
-            "name": "🔵 至臻ᶜᵃᵗ丨云盘",
-            "type": 3,
-            "api": "./open/wanpan.js",
-            "searchable": 1,
-            "quickSearch": 0,
-            "filterable": 1,
-            "ext": "./config/env.json$至臻",
-            "类型": "影视"
-        },
-        {
-            "key": "Cat_二小[盘]",
-            "name": "🔵 二小ᶜᵃᵗ丨云盘",
-            "type": 3,
-            "api": "./open/wanpan.js",
-            "searchable": 1,
-            "quickSearch": 0,
-            "filterable": 1,
-            "ext": "./config/env.json$二小",
-            "类型": "影视"
-        },
-        {
-            "key": "Cat_玩偶[盘]",
-            "name": "🔵 玩偶ᶜᵃᵗ丨云盘",
-            "type": 3,
-            "api": "./open/wanpan.js",
-            "searchable": 1,
-            "quickSearch": 0,
-            "filterable": 1,
-            "ext": "./config/env.json$玩偶",
-            "类型": "影视"
-        },
-        {
-            "key": "Cat_多多[盘]",
-            "name": "🔵 多多ᶜᵃᵗ丨云盘",
-            "type": 3,
-            "api": "./open/wanpan.js",
-            "searchable": 1,
-            "quickSearch": 0,
-            "filterable": 1,
-            "ext": "./config/env.json$多多",
-            "类型": "影视"
-        },
-        {
-            "key": "Cat_欧歌[盘]",
-            "name": "🔵 欧歌ᶜᵃᵗ丨云盘",
-            "type": 3,
-            "api": "./open/wanpan.js",
-            "searchable": 1,
-            "quickSearch": 0,
-            "filterable": 1,
-            "ext": "./config/env.json$欧歌",
-            "类型": "影视"
-        },
-        {
-            "key": "Cat_快映[盘]",
-            "name": "🔵 快映ᶜᵃᵗ丨云盘",
-            "type": 3,
-            "api": "./open/wanpan.js",
-            "searchable": 1,
-            "quickSearch": 0,
-            "filterable": 1,
-            "ext": "./config/env.json$快映",
-            "类型": "影视"
-        },
-        {
-            "key": "Cat_虎斑[盘]",
-            "name": "🔵 虎斑ᶜᵃᵗ丨云盘",
-            "type": 3,
-            "api": "./open/wanpan.js",
-            "searchable": 1,
-            "quickSearch": 0,
-            "filterable": 1,
-            "ext": "./config/env.json$虎斑",
-            "类型": "影视"
-        },
-        {
-            "key": "Cat_木偶[盘]",
-            "name": "🔵 木偶ᶜᵃᵗ丨云盘",
-            "type": 3,
-            "api": "./open/wanpan.js",
-            "searchable": 1,
-            "quickSearch": 0,
-            "filterable": 1,
-            "ext": "./config/env.json$木偶",
-            "类型": "影视"
-        },
-        {
-            "key": "Cat_蜡笔[盘]",
-            "name": "🔵 蜡笔ᶜᵃᵗ丨云盘",
-            "type": 3,
-            "api": "./open/wanpan.js",
-            "searchable": 1,
-            "quickSearch": 0,
-            "filterable": 1,
-            "ext": "./config/env.json$蜡笔",
-            "类型": "影视"
-        },
-        {
-            "key": "Cat_djus",
-            "name": "📱 夸克短剧ᶜᵃᵗ丨搜索",
-            "type": 3,
-            "api": "./open/djus_search.js",
-            "searchable": 1,
-            "quickSearch": 0,
-            "filterable": 1,
-            "ext": "./config/env.json",
-            "类型": "搜索"
-        },
-        {
-            "key": "Cat_wpzy",
-            "name": "🔎 网盘资源ᶜᵃᵗ丨搜索",
-            "type": 3,
-            "api": "./open/wpzy_search.js",
-            "searchable": 1,
-            "quickSearch": 0,
-            "filterable": 1,
-            "ext": "./config/env.json",
-            "类型": "搜索"
-        },
-        {
-            "key": "Cat_97",
-            "name": "🔎 97搜索ᶜᵃᵗ丨搜索",
-            "type": 3,
-            "api": "./open/97_search.js",
-            "searchable": 1,
-            "quickSearch": 0,
-            "filterable": 1,
-            "ext": "./config/env.json",
-            "类型": "搜索"
-        },
         {
             "key": "push_agent",
             "name": "🛴推送ᶜᵃᵗ|播放",

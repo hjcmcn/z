@@ -1230,17 +1230,6 @@
             "filterable": 1
         },
         
-      {
-            "key": "py_jogemoa43",
-            "name": "📱jogemoa43ᵖʸ｜APP",
-            "type": 3,
-            "api": "./py/jogemoa43.py",
-            "searchable": 1,
-            "changeable": 1,
-            "quickSearch": 1,
-            "filterable": 1,
-            "playerType": 2
-        },
         {
             "key": "py_柚子短剧",
             "name": "📱柚子短剧ᵖʸ｜APP",
@@ -1341,21 +1330,6 @@
             "quickSearch": 1,
             "filterable": 1,
             "playerType": 2
-        },
-
-        {
-            "key": "荐片.js",
-            "name": "📱荐片ʲˢ｜APP",
-            "type": 3,
-            "api": "./js/荐片.js",
-            "changeable": 0
-        },
-        {
-            "key": "厂长.js",
-            "name": "📱厂长ʲˢ｜APP",
-            "type": 3,
-            "api": "./js/厂长.js",
-            "changeable": 0
         },
         
         

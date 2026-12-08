@@ -1230,6 +1230,135 @@
             "filterable": 1
         },
         
+      {
+            "key": "py_jogemoa43",
+            "name": "📱jogemoa43ᵖʸ｜APP",
+            "type": 3,
+            "api": "./py/jogemoa43.py",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
+        },
+        {
+            "key": "py_柚子短剧",
+            "name": "📱柚子短剧ᵖʸ｜APP",
+            "type": 3,
+            "api": "./py/柚子短剧-youzidj.py",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
+        },
+        {
+            "key": "py_央视频直播",
+            "name": "📱央视频直播ᵖʸ｜APP",
+            "type": 3,
+            "api": "./py/央视频直播-yangshipin.py",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
+        },
+        {
+            "key": "py_杏吧资源",
+            "name": "📱杏吧资源ᵖʸ｜APP",
+            "type": 3,
+            "api": "./py/杏吧资源-xingbazy.py",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
+        },
+        {
+            "key": "py_色花堂",
+            "name": "📱色花堂ᵖʸ｜APP",
+            "type": 3,
+            "api": "./py/色花堂.py",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
+        },
+        {
+            "key": "py_黑桃短剧",
+            "name": "📱黑桃短剧ᵖʸ｜APP",
+            "type": 3,
+            "api": "./py/黑桃短剧.py",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
+        },
+
+        {
+            "key": "py_电视直播1",
+            "name": "📱电视直播1ᵖʸ｜APP",
+            "type": 3,
+            "api": "./py/电视直播1-tvlive (1).py",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
+        },
+        {
+            "key": "py_2026短剧AI",
+            "name": "📱2026短剧AIᵖʸ｜APP",
+            "type": 3,
+            "api": "./py/2026短剧AI-ai2026.py",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
+        },
+
+        {
+            "key": "py_51黑料网",
+            "name": "📱51黑料网ᵖʸ｜APP",
+            "type": 3,
+            "api": "./py/51黑料网.py",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
+        },
+        {
+            "key": "py_18AV",
+            "name": "📱18AVᵖʸ｜APP",
+            "type": 3,
+            "api": "./py/18AV.py",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
+        },
+
+        {
+            "key": "荐片.js",
+            "name": "📱荐片ʲˢ｜APP",
+            "type": 3,
+            "api": "./js/荐片.js",
+            "changeable": 0
+        },
+        {
+            "key": "厂长.js",
+            "name": "📱厂长ʲˢ｜APP",
+            "type": 3,
+            "api": "./js/厂长.js",
+            "changeable": 0
+        },
+        
+        
         {
             "key": "真果鉴短剧",
             "name": "📱 真果鉴丨短剧",

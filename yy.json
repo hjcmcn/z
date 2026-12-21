@@ -1694,6 +1694,16 @@
             "filterable": 1,
             "playerType": 2
         },
+        {"key":"drpy_js_童趣","name":"少儿┃童趣[js]","type":3,"api":"https://tv.203511.xyz/lib/drpy2.min.js","changeable":0,"ext":"https://tv.203511.xyz/js/童趣.js"},
+{"key":"drpy_js_兔小贝","name":"⚜少儿┃兔小贝[js]","type":3,"api":"https://tv.203511.xyz/lib/drpy2.min.js","changeable":0,"ext":"https://tv.203511.xyz/js/兔小贝.js"},
+{"key":"drpy_js_i275听书","name":"听书┃i275听书[js]","type":3,"api":"https://tv.203511.xyz/lib/drpy2.min.js","changeable":0,"style":{"type":"rect","ratio":1},"ext":"https://tv.203511.xyz/js/i275听书.js"},
+{"key":"drpy_js_爱上你听书网","name":"听书┃爱上你听书[js]","type":3,"api":"https://tv.203511.xyz/lib/drpy2.min.js","changeable":0,"style":{"type":"rect","ratio":1},"ext":"https://tv.203511.xyz/js/爱上你听书网.js"},
+{"key":"drpy_js_博看听书","name":"听书┃博看听书[js]","type":3,"api":"https://tv.203511.xyz/lib/drpy2.min.js","changeable":0,"style":{"type":"rect","ratio":1},"ext":"https://tv.203511.xyz/js/博看听书.js"},
+{"key":"有声小说js","name":"听书┃有声小说[js]","type":3,"api":"https://tv.203511.xyz/lib/drpy2.min.js","ext":"https://tv.203511.xyz/js/有声小说吧.js","style":{"type":"rect","ratio":1},"searchable": 0,"quickSearch": 0,"changeable":0},
+{"key":"drpy_js_评书随身听","name":"评书┃评书随身听[js]","type":3,"api":"https://tv.203511.xyz/lib/drpy2.min.js","changeable":0,"ext":"https://tv.203511.xyz/js/评书随身听.js"},
+{"key":"drpy_js_广播迷FM","name":"广播┃广播迷FM[js]","type":3,"api":"https://tv.203511.xyz/lib/drpy2.min.js","changeable":0,"ext":"https://tv.203511.xyz/js/广播迷FM.js"},
+{"key":"drpy_js_蜻蜓FM","name":"广播┃蜻蜓FM[js]","type":3,"api":"https://tv.203511.xyz/lib/drpy2.min.js","changeable":0,"ext":"https://tv.203511.xyz/js/蜻蜓FM.js"},
+{"key":"drpy_js_DJ音乐","name":"音频┃DJ音乐[js]","type":3,"api":"https://tv.203511.xyz/lib/drpy2.min.js","changeable":0,"ext":"https://tv.203511.xyz/js/DJ音乐.js"},
         {
             "key": "Cat_梨园戏",
             "name": "🎭 梨园ᶜᵃᵗ丨戏曲",
